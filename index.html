@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Launch Your Curiosity</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #050510;
+            --text-glow: #ffe8c8;
+            --accent-gold: #f0a850;
+            --accent-blue: #6ec6f8;
+            --accent-orange: #ff6b3d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: var(--bg-deep);
+            font-family: 'Orbitron', 'Segoe UI', 'Roboto', sans-serif;
+            cursor: crosshair;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+        }
+
+        canvas#starCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .text-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(1.2rem, 4vh, 2.5rem);
+            pointer-events: none;
+            text-align: center;
+            padding: 0 1.5rem;
+        }
+
+        .tagline {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.9s cubic-bezier(0.22, 0.61, 0.36, 1),
+                transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1),
+                text-shadow 0.6s ease;
+            text-shadow: 0 0 0px transparent, 0 0 0px transparent, 0 0 0px transparent;
+            white-space: nowrap;
+            line-height: 1.2;
+        }
+
+        .tagline.revealed {
+            opacity: 1;
+            transform: translateY(0);
+            text-shadow:
+                0 0 18px rgba(255, 200, 140, 0.7),
+                0 0 45px rgba(255, 150, 60, 0.5),
+                0 0 80px rgba(255, 120, 40, 0.35),
+                0 0 140px rgba(255, 100, 30, 0.2);
+        }
+
+        .tagline.pulse-glow {
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%,
+            100% {
+                text-shadow: 0 0 18px rgba(255, 200, 140, 0.7), 0 0 45px rgba(255, 150, 60, 0.5), 0 0 80px rgba(255, 120, 40, 0.35), 0 0 140px rgba(255, 100, 30, 0.2);
+            }
+            35% {
+                text-shadow: 0 0 28px rgba(255, 220, 160, 1), 0 0 65px rgba(255, 170, 70, 0.75), 0 0 110px rgba(255, 140, 50, 0.55), 0 0 180px rgba(255, 110, 35, 0.35);
+            }
+            65% {
+                text-shadow: 0 0 14px rgba(255, 180, 120, 0.5), 0 0 35px rgba(255, 130, 50, 0.35), 0 0 60px rgba(255, 100, 30, 0.2), 0 0 100px rgba(255, 80, 20, 0.1);
+            }
+        }
+
+        .tagline:nth-child(1) {
+            font-size: clamp(1.6rem, 5vw, 3.2rem);
+            font-weight: 900;
+            letter-spacing: 0.08em;
+        }
+        .tagline:nth-child(2) {
+            font-size: clamp(1.2rem, 3.5vw, 2.2rem);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            transition-delay: 0.25s;
+        }
+        .tagline:nth-child(3) {
+            font-size: clamp(1rem, 2.8vw, 1.7rem);
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            transition-delay: 0.5s;
+        }
+
+        .hint-text {
+            position: fixed;
+            bottom: clamp(2rem, 5vh, 3.5rem);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(0.7rem, 1.5vw, 0.9rem);
+            color: rgba(255, 255, 255, 0.5);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+            animation: hintFloat 2.5s ease-in-out infinite;
+        }
+
+        .hint-text.visible {
+            opacity: 1;
+        }
+
+        @keyframes hintFloat {
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(-10px);
+            }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            .text-overlay {
+                gap: clamp(0.8rem, 3vh, 1.5rem);
+                top: 45%;
+            }
+            .tagline {
+                white-space: normal;
+                max-width: 90vw;
+            }
+            .tagline:nth-child(1) {
+                font-size: clamp(1.3rem, 6vw, 2.2rem);
+            }
+            .tagline:nth-child(2) {
+                font-size: clamp(1rem, 4.5vw, 1.5rem);
+            }
+            .tagline:nth-child(3) {
+                font-size: clamp(0.8rem, 3.5vw, 1.2rem);
+            }
+        }
+
+        @media (max-width: 380px) {
+            .text-overlay {
+                gap: 0.7rem;
+                top: 42%;
+            }
+            .tagline:nth-child(1) {
+                font-size: 1.1rem;
+            }
+            .tagline:nth-child(2) {
+                font-size: 0.85rem;
+            }
+            .tagline:nth-child(3) {
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="starCanvas"></canvas>
+
+    <div class="text-overlay" id="textOverlay">
+        <span class="tagline" id="tagline1">Launch Your Curiosity</span>
+        <span class="tagline" id="tagline2">Persevere through the setbacks</span>
+        <span class="tagline" id="tagline3">Fuel it with ingenuity</span>
+    </div>
+
+    <div class="hint-text" id="hintText">Click anywhere to launch again</div>
+
+    <script>
+        (function() {
+            const canvas = document.getElementById('starCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const tagline1 = document.getElementById('tagline1');
+            const tagline2 = document.getElementById('tagline2');
+            const tagline3 = document.getElementById('tagline3');
+            const hintText = document.getElementById('hintText');
+
+            let W, H;
+            let mouseX = 0,
+                mouseY = 0;
+            let targetMouseX = 0,
+                targetMouseY = 0;
+
+            // --- Stars ---
+            const stars = [];
+            const STAR_COUNT_BASE = 280;
+
+            function createStars() {
+                stars.length = 0;
+                const count = Math.floor(STAR_COUNT_BASE * (Math.min(W, H) / 900));
+                for (let i = 0; i < count; i++) {
+                    stars.push({
+                        x: Math.random() * W,
+                        y: Math.random() * H,
+                        radius: Math.random() * 2.2 + 0.4,
+                        baseAlpha: Math.random() * 0.7 + 0.3,
+                        alpha: 0,
+                        twinkleSpeed: Math.random() * 0.025 + 0.008,
+                        twinkleOffset: Math.random() * Math.PI * 2,
+                        color: Math.random() < 0.12 ?
+                            `hsl(${35 + Math.random() * 25}, 80%, ${75 + Math.random() * 25}%)` :
+                            Math.random() < 0.08 ?
+                            `hsl(${200 + Math.random() * 30}, 60%, ${70 + Math.random() * 30}%)` :
+                            `hsl(0, 0%, ${80 + Math.random() * 20}%)`,
+                    });
+                }
+            }
+
+            // --- Shooting stars ---
+            const shootingStars = [];
+            const MAX_SHOOTERS = 2;
+
+            function spawnShootingStar() {
+                if (shootingStars.length >= MAX_SHOOTERS) return;
+                const fromLeft = Math.random() < 0.5;
+                shootingStars.push({
+                    x: fromLeft ? Math.random() * W * 0.4 : W * 0.6 + Math.random() * W * 0.4,
+                    y: Math.random() * H * 0.5,
+                    vx: (fromLeft ? 1 : -1) * (6 + Math.random() * 10),
+                    vy: 3 + Math.random() * 7,
+                    life: 1,
+                    decay: 0.015 + Math.random() * 0.04,
+                    length: 40 + Math.random() * 100,
+                    thickness: 1 + Math.random() * 2.5,
+                });
+            }
+
+            // --- Particles (exhaust) ---
+            const particles = [];
+            const MAX_PARTICLES = 400;
+
+            function spawnParticle(x, y, intensity = 1) {
+                if (particles.length >= MAX_PARTICLES) {
+                    particles.splice(0, Math.floor(MAX_PARTICLES * 0.15));
+                }
+                const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+                const speed = (3 + Math.random() * 9) * intensity;
+                const life = 0.6 + Math.random() * 1.6;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life,
+                    maxLife: life,
+                    radius: 0.6 + Math.random() * 3.5 * intensity,
+                    color: Math.random() < 0.5 ?
+                        `hsl(${20 + Math.random() * 30}, 100%, ${55 + Math.random() * 45}%)` :
+                        `hsl(${40 + Math.random() * 20}, 100%, ${60 + Math.random() * 40}%)`,
+                    whiteCore: Math.random() < 0.25,
+                });
+            }
+
+            // --- Nebula blobs ---
+            const nebulae = [];
+
+            function createNebulae() {
+                nebulae.length = 0;
+                const count = Math.floor(3 + (W * H) / 350000);
+                for (let i = 0; i < count; i++) {
+                    nebulae.push({
+                        x: Math.random() * W,
+                        y: Math.random() * H,
+                        radius: 80 + Math.random() * 250,
+                        color: [
+                            `hsla(260, 60%, 30%, 0.04)`,
+                            `hsla(240, 50%, 35%, 0.03)`,
+                            `hsla(290, 55%, 28%, 0.04)`,
+                            `hsla(210, 45%, 32%, 0.03)`,
+                            `hsla(30, 50%, 25%, 0.03)`,
+                        ][Math.floor(Math.random() * 5)],
+                    });
+                }
+            }
+
+            // --- Rocket state ---
+            const rocket = {
+                x: 0,
+                y: 0,
+                baseY: 0,
+                targetY: 0,
+                scale: 1,
+                state: 'idle', // idle | ignition | launching | exited | returning | landed
+                stateTimer: 0,
+                flameIntensity: 0.3,
+                targetFlameIntensity: 0.3,
+                idleBobOffset: 0,
+                idleBobTimer: 0,
+                launchSpeed: 0,
+                launchAccel: 0,
+                hasLaunchedOnce: false,
+            };
+
+            function resetRocket() {
+                rocket.x = W / 2;
+                rocket.baseY = H * 0.78;
+                rocket.y = rocket.baseY;
+                rocket.targetY = rocket.baseY;
+                rocket.scale = Math.max(0.5, Math.min(1.3, Math.min(W, H) / 850));
+                rocket.state = 'idle';
+                rocket.stateTimer = 0;
+                rocket.flameIntensity = 0.25;
+                rocket.targetFlameIntensity = 0.25;
+                rocket.idleBobOffset = 0;
+                rocket.idleBobTimer = Math.random() * Math.PI * 2;
+                rocket.launchSpeed = 0;
+                rocket.launchAccel = 0;
+            }
+
+            // --- Text reveal tracking ---
+            let textRevealState = 0; // 0: none, 1: first, 2: second, 3: all
+            let textRevealTimers = [0, 0, 0];
+            let allTextRevealed = false;
+
+            function resetTextReveal() {
+                textRevealState = 0;
+                textRevealTimers = [0, 0, 0];
+                allTextRevealed = false;
+                tagline1.classList.remove('revealed', 'pulse-glow');
+                tagline2.classList.remove('revealed', 'pulse-glow');
+                tagline3.classList.remove('revealed', 'pulse-glow');
+                hintText.classList.remove('visible');
+            }
+
+            function revealTagline(index) {
+                const el = [tagline1, tagline2, tagline3][index];
+                if (!el.classList.contains('revealed')) {
+                    el.classList.add('revealed');
+                    // Add pulse after a short delay
+                    setTimeout(() => {
+                        if (el.classList.contains('revealed')) {
+                            el.classList.add('pulse-glow');
+                        }
+                    }, 900);
+                }
+            }
+
+            // --- Resize handler ---
+            function resize() {
+                W = window.innerWidth;
+                H = window.innerHeight;
+                canvas.width = W;
+                canvas.height = H;
+                createStars();
+                createNebulae();
+                resetRocket();
+                if (rocket.hasLaunchedOnce && allTextRevealed) {
+                    // Keep text revealed on resize
+                    tagline1.classList.add('revealed', 'pulse-glow');
+                    tagline2.classList.add('revealed', 'pulse-glow');
+                    tagline3.classList.add('revealed', 'pulse-glow');
+                    textRevealState = 3;
+                    allTextRevealed = true;
+                    hintText.classList.add('visible');
+                }
+            }
+
+            window.addEventListener('resize', () => {
+                resize();
+            });
+
+            // --- Mouse tracking ---
+            window.addEventListener('mousemove', (e) => {
+                targetMouseX = e.clientX;
+                targetMouseY = e.clientY;
+            });
+
+            window.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    targetMouseX = e.touches[0].clientX;
+                    targetMouseY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            // --- Click to launch ---
+            window.addEventListener('click', (e) => {
+                if (rocket.state === 'idle' || rocket.state === 'landed') {
+                    triggerLaunch();
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    e.preventDefault();
+                    if (rocket.state === 'idle' || rocket.state === 'landed') {
+                        triggerLaunch();
+                    }
+                }
+            });
+
+            function triggerLaunch() {
+                if (rocket.state === 'idle' || rocket.state === 'landed') {
+                    rocket.state = 'ignition';
+                    rocket.stateTimer = 0;
+                    rocket.targetFlameIntensity = 2.5;
+                    rocket.launchSpeed = 0;
+                    rocket.launchAccel = 0;
+                    hintText.classList.remove('visible');
+                    if (rocket.hasLaunchedOnce) {
+                        resetTextReveal();
+                    }
+                }
+            }
+
+            // --- Draw functions ---
+            function drawNebulae() {
+                nebulae.forEach(n => {
+                    const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.radius);
+                    grad.addColorStop(0, n.color);
+                    grad.addColorStop(1, 'transparent');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(n.x - n.radius, n.y - n.radius, n.radius * 2, n.radius * 2);
+                });
+            }
+
+            function drawStars(time) {
+                stars.forEach(s => {
+                    s.alpha = s.baseAlpha + Math.sin(time * s.twinkleSpeed + s.twinkleOffset) * 0.25;
+                    s.alpha = Math.max(0.15, Math.min(1, s.alpha));
+
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = s.color.replace('%)', `%, ${s.alpha})`).replace('hsl', 'hsla');
+                    if (s.color.startsWith('hsl(0, 0%')) {
+                        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                    }
+                    ctx.fill();
+
+                    // Extra glow for brighter stars
+                    if (s.radius > 1.6 && s.alpha > 0.7) {
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.radius * 2.5, 0, Math.PI * 2);
+                        const glowGrad = ctx.createRadialGradient(s.x, s.y, s.radius * 0.5, s.x, s.y, s
+                            .radius * 2.5);
+                        glowGrad.addColorStop(0, `rgba(255, 255, 240, ${s.alpha * 0.5})`);
+                        glowGrad.addColorStop(1, 'rgba(255, 255, 240, 0)');
+                        ctx.fillStyle = glowGrad;
+                        ctx.fill();
+                    }
+                });
+            }
+
+            function drawShootingStars() {
+                shootingStars.forEach(ss => {
+                    const endX = ss.x - ss.vx * ss.length * 0.3;
+                    const endY = ss.y - ss.vy * ss.length * 0.3;
+                    const grad = ctx.createLinearGradient(ss.x, ss.y, endX, endY);
+                    grad.addColorStop(0, `rgba(255, 255, 255, ${ss.life})`);
+                    grad.addColorStop(0.15, `rgba(255, 240, 220, ${ss.life * 0.9})`);
+                    grad.addColorStop(1, 'rgba(255, 200, 150, 0)');
+                    ctx.beginPath();
+                    ctx.moveTo(ss.x, ss.y);
+                    ctx.lineTo(endX, endY);
+                    ctx.lineWidth = ss.thickness * ss.life;
+                    ctx.strokeStyle = grad;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                });
+            }
+
+            function drawRocket(ry, scale, flameIntensity) {
+                const rx = rocket.x;
+                const s = scale;
+                ctx.save();
+                ctx.translate(rx, ry);
+                ctx.scale(s, s);
+
+                // --- Flame ---
+                if (flameIntensity > 0.05) {
+                    const flameBaseY = 38;
+                    const flameHeight = 25 + flameIntensity * 45;
+                    const flameWidth = 16 + flameIntensity * 10;
+
+                    // Outer flame (orange/red)
+                    const outerGrad = ctx.createLinearGradient(0, flameBaseY, 0, flameBaseY + flameHeight);
+                    outerGrad.addColorStop(0, 'rgba(255, 180, 40, 0.95)');
+                    outerGrad.addColorStop(0.25, 'rgba(255, 120, 20, 0.85)');
+                    outerGrad.addColorStop(0.6, 'rgba(255, 60, 10, 0.5)');
+                    outerGrad.addColorStop(1, 'rgba(255, 20, 0, 0)');
+
+                    ctx.beginPath();
+                    ctx.moveTo(-flameWidth * 0.7, flameBaseY);
+                    ctx.quadraticCurveTo(-flameWidth * 1.1, flameBaseY + flameHeight * 0.5, -flameWidth * 0.3, flameBaseY +
+                        flameHeight);
+                    ctx.quadraticCurveTo(0, flameBaseY + flameHeight * 1.15, flameWidth * 0.3, flameBaseY + flameHeight);
+                    ctx.quadraticCurveTo(flameWidth * 1.1, flameBaseY + flameHeight * 0.5, flameWidth * 0.7, flameBaseY);
+                    ctx.closePath();
+                    ctx.fillStyle = outerGrad;
+                    ctx.fill();
+
+                    // Inner flame (yellow/white)
+                    const innerHeight = flameHeight * 0.55;
+                    const innerWidth = flameWidth * 0.45;
+                    const innerGrad = ctx.createLinearGradient(0, flameBaseY, 0, flameBaseY + innerHeight);
+                    innerGrad.addColorStop(0, 'rgba(255, 255, 220, 1)');
+                    innerGrad.addColorStop(0.4, 'rgba(255, 240, 150, 0.9)');
+                    innerGrad.addColorStop(1, 'rgba(255, 180, 40, 0)');
+
+                    ctx.beginPath();
+                    ctx.moveTo(-innerWidth * 0.5, flameBaseY);
+                    ctx.quadraticCurveTo(-innerWidth, flameBaseY + innerHeight * 0.5, -innerWidth * 0.15, flameBaseY +
+                        innerHeight);
+                    ctx.quadraticCurveTo(0, flameBaseY + innerHeight * 1.1, innerWidth * 0.15, flameBaseY + innerHeight);
+                    ctx.quadraticCurveTo(innerWidth, flameBaseY + innerHeight * 0.5, innerWidth * 0.5, flameBaseY);
+                    ctx.closePath();
+                    ctx.fillStyle = innerGrad;
+                    ctx.fill();
+
+                    // Core white
+                    const coreHeight = innerHeight * 0.4;
+                    const coreGrad = ctx.createLinearGradient(0, flameBaseY, 0, flameBaseY + coreHeight);
+                    coreGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+                    coreGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.beginPath();
+                    ctx.moveTo(-innerWidth * 0.2, flameBaseY);
+                    ctx.quadraticCurveTo(-innerWidth * 0.3, flameBaseY + coreHeight * 0.5, 0, flameBaseY + coreHeight);
+                    ctx.quadraticCurveTo(innerWidth * 0.3, flameBaseY + coreHeight * 0.5, innerWidth * 0.2, flameBaseY);
+                    ctx.closePath();
+                    ctx.fillStyle = coreGrad;
+                    ctx.fill();
+                }
+
+                // --- Rocket body ---
+                // Main body (capsule shape)
+                const bodyGrad = ctx.createLinearGradient(-15, 0, 15, 0);
+                bodyGrad.addColorStop(0, '#c8c8d4');
+                bodyGrad.addColorStop(0.25, '#f0f0f5');
+                bodyGrad.addColorStop(0.5, '#ffffff');
+                bodyGrad.addColorStop(0.75, '#e8e8ef');
+                bodyGrad.addColorStop(1, '#a8a8b8');
+
+                ctx.beginPath();
+                ctx.moveTo(-16, -15);
+                ctx.lineTo(-16, 30);
+                ctx.quadraticCurveTo(-16, 42, 0, 42);
+                ctx.quadraticCurveTo(16, 42, 16, 30);
+                ctx.lineTo(16, -15);
+                ctx.closePath();
+                ctx.fillStyle = bodyGrad;
+                ctx.fill();
+
+                // Subtle body outline
+                ctx.strokeStyle = 'rgba(180, 180, 195, 0.6)';
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+
+                // --- Nose cone ---
+                const noseGrad = ctx.createLinearGradient(-8, -35, 8, -10);
+                noseGrad.addColorStop(0, '#e84040');
+                noseGrad.addColorStop(0.4, '#ff5c5c');
+                noseGrad.addColorStop(0.7, '#d43535');
+                noseGrad.addColorStop(1, '#b02020');
+
+                ctx.beginPath();
+                ctx.moveTo(0, -38);
+                ctx.quadraticCurveTo(17, -20, 16, -12);
+                ctx.lineTo(-16, -12);
+                ctx.quadraticCurveTo(-17, -20, 0, -38);
+                ctx.closePath();
+                ctx.fillStyle = noseGrad;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(180, 30, 30, 0.5)';
+                ctx.lineWidth = 0.6;
+                ctx.stroke();
+
+                // Nose tip highlight
+                ctx.beginPath();
+                ctx.arc(0, -34, 3.5, 0, Math.PI * 2);
+                const noseTipGrad = ctx.createRadialGradient(0, -35, 0.5, 0, -32, 4);
+                noseTipGrad.addColorStop(0, 'rgba(255, 200, 180, 0.9)');
+                noseTipGrad.addColorStop(1, 'rgba(255, 80, 60, 0)');
+                ctx.fillStyle = noseTipGrad;
+                ctx.fill();
+
+                // --- Window ---
+                const winGrad = ctx.createRadialGradient(-1, -4, 2, 0, -2, 10);
+                winGrad.addColorStop(0, '#d4f4ff');
+                winGrad.addColorStop(0.35, '#7dd8f0');
+                winGrad.addColorStop(0.7, '#3a8fbf');
+                winGrad.addColorStop(1, '#1a4a6e');
+                ctx.beginPath();
+                ctx.arc(0, -2, 8, 0, Math.PI * 2);
+                ctx.fillStyle = winGrad;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                // Window reflection
+                ctx.beginPath();
+                ctx.arc(-2, -5, 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                ctx.fill();
+
+                // --- Fins ---
+                // Left fin
+                const finGradL = ctx.createLinearGradient(-20, 20, -8, 20);
+                finGradL.addColorStop(0, '#c83030');
+                finGradL.addColorStop(0.5, '#e84848');
+                finGradL.addColorStop(1, '#a02020');
+                ctx.beginPath();
+                ctx.moveTo(-15, 18);
+                ctx.lineTo(-26, 38);
+                ctx.lineTo(-20, 38);
+                ctx.lineTo(-10, 24);
+                ctx.closePath();
+                ctx.fillStyle = finGradL;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(150, 25, 25, 0.5)';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+
+                // Right fin
+                const finGradR = ctx.createLinearGradient(8, 20, 20, 20);
+                finGradR.addColorStop(0, '#a02020');
+                finGradR.addColorStop(0.5, '#e84848');
+                finGradR.addColorStop(1, '#c83030');
+                ctx.beginPath();
+                ctx.moveTo(15, 18);
+                ctx.lineTo(26, 38);
+                ctx.lineTo(20, 38);
+                ctx.lineTo(10, 24);
+                ctx.closePath();
+                ctx.fillStyle = finGradR;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(150, 25, 25, 0.5)';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+
+                // --- Body stripe detail ---
+                ctx.beginPath();
+                ctx.moveTo(-15, 10);
+                ctx.lineTo(15, 10);
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = 'rgba(200, 60, 50, 0.7)';
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(-15, 15);
+                ctx.lineTo(15, 15);
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = 'rgba(200, 60, 50, 0.4)';
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            function drawParticles() {
+                particles.forEach(p => {
+                    const alpha = p.life / p.maxLife;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius * alpha, 0, Math.PI * 2);
+                    if (p.whiteCore && alpha > 0.5) {
+                        ctx.fillStyle = `rgba(255, 255, 240, ${alpha})`;
+                    } else {
+                        ctx.fillStyle = p.color.replace('%)', `%, ${alpha})`).replace('hsl', 'hsla');
+                    }
+                    ctx.fill();
+
+                    // Glow for larger particles
+                    if (p.radius > 2 && alpha > 0.3) {
+                        const glowGrad = ctx.createRadialGradient(p.x, p.y, p.radius * 0.3, p.x, p.y, p.radius *
+                            3);
+                        glowGrad.addColorStop(0, `rgba(255, 200, 100, ${alpha * 0.6})`);
+                        glowGrad.addColorStop(1, 'rgba(255, 100, 30, 0)');
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius * 3, 0, Math.PI * 2);
+                        ctx.fillStyle = glowGrad;
+                        ctx.fill();
+                    }
+                });
+            }
+
+            function drawVignette() {
+                const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.55, W / 2, H / 2, Math.max(W, H) *
+                    0.75);
+                grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, W, H);
+            }
+
+            // --- Update functions ---
+            function updateParticles(dt) {
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.life -= dt;
+                    p.vy += 0.5 * dt; // slight gravity
+                    if (p.life <= 0) {
+                        particles.splice(i, 1);
+                    }
+                }
+            }
+
+            function updateShootingStars(dt) {
+                for (let i = shootingStars.length - 1; i >= 0; i--) {
+                    const ss = shootingStars[i];
+                    ss.x += ss.vx * dt;
+                    ss.y += ss.vy * dt;
+                    ss.life -= ss.decay * dt;
+                    if (ss.life <= 0 || ss.x < -100 || ss.x > W + 100 || ss.y > H + 100) {
+                        shootingStars.splice(i, 1);
+                    }
+                }
+            }
+
+            function updateRocket(dt) {
+                rocket.idleBobTimer += dt;
+
+                switch (rocket.state) {
+                    case 'idle':
+                        rocket.idleBobOffset = Math.sin(rocket.idleBobTimer * 1.8) * 8;
+                        rocket.y = rocket.baseY + rocket.idleBobOffset;
+                        rocket.flameIntensity += (rocket.targetFlameIntensity - rocket.flameIntensity) * 3 * dt;
+                        rocket.flameIntensity = Math.max(0.15, Math.min(0.5, rocket.flameIntensity));
+                        // Flicker
+                        rocket.flameIntensity += (Math.sin(rocket.idleBobTimer * 23) * 0.08 + Math.sin(rocket
+                            .idleBobTimer * 37) * 0.05);
+                        break;
+
+                    case 'ignition':
+                        rocket.stateTimer += dt;
+                        rocket.idleBobOffset *= 0.9;
+                        rocket.y = rocket.baseY + rocket.idleBobOffset;
+                        rocket.flameIntensity += (rocket.targetFlameIntensity - rocket.flameIntensity) * 5 * dt;
+                        rocket.flameIntensity += (Math.sin(rocket.stateTimer * 40) * 0.2);
+                        if (rocket.stateTimer > 0.7) {
+                            rocket.state = 'launching';
+                            rocket.stateTimer = 0;
+                            rocket.launchSpeed = 2;
+                            rocket.launchAccel = 8;
+                            rocket.targetFlameIntensity = 3.5;
+                        }
+                        break;
+
+                    case 'launching':
+                        rocket.stateTimer += dt;
+                        rocket.launchSpeed += rocket.launchAccel * dt;
+                        rocket.launchAccel += 15 * dt; // increasing acceleration
+                        rocket.y -= rocket.launchSpeed * dt;
+                        rocket.flameIntensity += (rocket.targetFlameIntensity - rocket.flameIntensity) * 4 * dt;
+                        rocket.flameIntensity += (Math.sin(rocket.stateTimer * 55) * 0.3 + Math.random() * 0.15);
+
+                        // Spawn exhaust particles
+                        const exhaustX = rocket.x;
+                        const exhaustY = rocket.y + (38 + rocket.flameIntensity * 45) * rocket.scale;
+                        const particlesPerFrame = Math.floor(rocket.flameIntensity * 8);
+                        for (let i = 0; i < particlesPerFrame; i++) {
+                            spawnParticle(
+                                exhaustX + (Math.random() - 0.5) * 25 * rocket.scale,
+                                exhaustY,
+                                rocket.flameIntensity * 0.7
+                            );
+                        }
+
+                        // Reveal text based on rocket height
+                        const progress = 1 - (rocket.y / rocket.baseY);
+                        if (progress > 0.2 && textRevealState < 1) {
+                            textRevealState = 1;
+                            revealTagline(0);
+                        }
+                        if (progress > 0.45 && textRevealState < 2) {
+                            textRevealState = 2;
+                            revealTagline(1);
+                        }
+                        if (progress > 0.7 && textRevealState < 3) {
+                            textRevealState = 3;
+                            revealTagline(2);
+                            allTextRevealed = true;
+                            rocket.hasLaunchedOnce = true;
+                        }
+
+                        // Rocket exits screen
+                        if (rocket.y < -180 * rocket.scale) {
+                            rocket.state = 'exited';
+                            rocket.stateTimer = 0;
+                            rocket.targetFlameIntensity = 0;
+                            rocket.flameIntensity = 0;
+                        }
+                        break;
+
+                    case 'exited':
+                        rocket.stateTimer += dt;
+                        rocket.flameIntensity *= 0.85;
+                        rocket.y = -200 * rocket.scale;
+                        if (rocket.stateTimer > 1.8) {
+                            rocket.state = 'returning';
+                            rocket.stateTimer = 0;
+                            rocket.y = -180 * rocket.scale;
+                            rocket.targetFlameIntensity = 0.6;
+                        }
+                        break;
+
+                    case 'returning':
+                        rocket.stateTimer += dt;
+                        const returnTarget = rocket.baseY;
+                        rocket.y += (returnTarget - rocket.y) * 1.8 * dt;
+                        rocket.flameIntensity += (rocket.targetFlameIntensity - rocket.flameIntensity) * 3 * dt;
+                        rocket.flameIntensity += (Math.sin(rocket.stateTimer * 25) * 0.06);
+                        if (rocket.y >= rocket.baseY - 2) {
+                            rocket.y = rocket.baseY;
+                            rocket.state = 'landed';
+                            rocket.stateTimer = 0;
+                            rocket.targetFlameIntensity = 0.25;
+                            rocket.flameIntensity = 0.25;
+                            rocket.idleBobTimer = 0;
+                            if (allTextRevealed) {
+                                hintText.classList.add('visible');
+                            }
+                        }
+                        break;
+
+                    case 'landed':
+                        rocket.idleBobOffset = Math.sin(rocket.idleBobTimer * 1.8) * 6;
+                        rocket.y = rocket.baseY + rocket.idleBobOffset;
+                        rocket.flameIntensity += (rocket.targetFlameIntensity - rocket.flameIntensity) * 3 * dt;
+                        rocket.flameIntensity += (Math.sin(rocket.idleBobTimer * 23) * 0.06);
+                        rocket.flameIntensity = Math.max(0.1, Math.min(0.4, rocket.flameIntensity));
+                        break;
+                }
+
+                // Clamp flame intensity
+                rocket.flameIntensity = Math.max(0, Math.min(5, rocket.flameIntensity));
+            }
+
+            // --- Main render ---
+            let lastTime = performance.now();
+            let shootingStarTimer = 0;
+
+            function render(timestamp) {
+                let dt = (timestamp - lastTime) / 1000;
+                if (dt <= 0) dt = 0.016;
+                if (dt > 0.2) dt = 0.2; // Cap to avoid jumps
+                lastTime = timestamp;
+
+                // Smooth mouse follow
+                mouseX += (targetMouseX - mouseX) * 4 * dt;
+                mouseY += (targetMouseY - mouseY) * 4 * dt;
+
+                // Update
+                updateRocket(dt);
+                updateParticles(dt);
+                updateShootingStars(dt);
+
+                // Spawn shooting stars periodically
+                shootingStarTimer += dt;
+                if (shootingStarTimer > 2.5 + Math.random() * 6) {
+                    shootingStarTimer = 0;
+                    if (Math.random() < 0.55) spawnShootingStar();
+                }
+
+                // --- Draw ---
+                ctx.clearRect(0, 0, W, H);
+
+                // Background gradient
+                const bgGrad = ctx.createRadialGradient(W / 2, H * 0.35, 0, W / 2, H * 0.35, Math.max(W, H) * 0.85);
+                bgGrad.addColorStop(0, '#0d0d28');
+                bgGrad.addColorStop(0.5, '#08081a');
+                bgGrad.addColorStop(1, '#020208');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Subtle parallax offset for nebulae and stars
+                const px = (mouseX - W / 2) * 0.015;
+                const py = (mouseY - H / 2) * 0.015;
+
+                ctx.save();
+                ctx.translate(px, py);
+                drawNebulae();
+                drawStars(timestamp * 0.001);
+                ctx.restore();
+
+                // Stars parallax layer 2 (closer, moves more)
+                ctx.save();
+                ctx.translate(px * 2.5, py * 2.5);
+                // Only draw some stars in this layer (done via the existing stars with varied positions)
+                ctx.restore();
+
+                drawShootingStars();
+                drawParticles();
+                drawRocket(rocket.y, rocket.scale, rocket.flameIntensity);
+                drawVignette();
+
+                requestAnimationFrame(render);
+            }
+
+            // --- Initialize ---
+            function init() {
+                resize();
+                resetRocket();
+                resetTextReveal();
+                rocket.hasLaunchedOnce = false;
+                hintText.classList.remove('visible');
+                lastTime = performance.now();
+
+                // Auto-launch on first visit
+                setTimeout(() => {
+                    if (rocket.state === 'idle' && !rocket.hasLaunchedOnce) {
+                        triggerLaunch();
+                    }
+                }, 1800);
+
+                requestAnimationFrame(render);
+            }
+
+            init();
+
+            // --- Handle orientation changes on mobile ---
+            window.addEventListener('orientationchange', () => {
+                setTimeout(resize, 300);
+            });
+
+            console.log('%c🚀 %cLaunch Your Curiosity %c| %cPersevere through the setbacks %c| %cFuel it with ingenuity',
+                'font-size: 18px;',
+                'color: #ffa850; font-weight: bold; font-size: 16px;',
+                'color: #ccc;',
+                'color: #ff8c42; font-weight: bold; font-size: 14px;',
+                'color: #ccc;',
+                'color: #ff6b3d; font-weight: bold; font-size: 13px;');
+            console.log('%cClick anywhere to launch the rocket! 🚀', 'color: #6ec6f8; font-size: 13px;');
+        })();
+    </script>
+</body>
+</html>
